@@ -14,14 +14,16 @@ I'm recycling an old Asus laptop with 1TB of HD space. This laptop will run Prox
 
 #### Keeping it running
 To ensure I can close the lid and not shut down the server, I did the following:
-` mkdir -p /etc/systemd/logind.conf.d`
-`cat > /etc/systemd/logind.conf.d/lid.conf <<'EOF'`
-`[Login]`
-`HandleLidSwitch=ignore`
-`HandleLidSwitchExternalPower=ignore`
-`HandleLidSwitchDocked=ignore`
-`EOF
-`systemctl restart systemd-logind `
+```
+mkdir -p /etc/systemd/logind.conf.d
+cat > /etc/systemd/logind.conf.d/lid.conf <<'EOF'
+[Login]
+HandleLidSwitch=ignore
+HandleLidSwitchExternalPower=ignore
+HandleLidSwitchDocked=ignore
+EOF
+systemctl restart systemd-logind 
+```
 
 To have the screen blank after 60 seconds (to avoid heat generation):
 in /etc/default/grub, add `consoleblank=60` to the GRUB_CMDLINE_LINUX_DEFAULT line.
@@ -37,44 +39,54 @@ Also, ensure the battery isn't going to wear by putting a charge limit in BIOS/U
 
 #### Podman Setup
 1. Over SSH:
-`sudo apt update && sudo apt install -y qemu-guest-agent podman`
-`sudo systemctl enable --now qemu-guest-agent`
+```
+sudo apt update && sudo apt install -y qemu-guest-agent podman
+sudo systemctl enable --now qemu-guest-agent
+```
 2. Use `lsblk` to ensure the music disk is correct (assuming sdb going forward).
 3. Format and mount the music disk:
-`sudo mkfs.ext4 -L music /dev/sdb`
-`sudo mkdir -p /srv/music`
-`echo 'LABEL=music /srv/music ext4 defaults 0 2' | sudo tee -a /etc/fstab`
-`sudo systemctl daemon-reload && sudo mount -a`
-`sudo chown $USER:$USER /srv/music`
-`df -h /srv/music  #this should show 150GB`
+```
+sudo mkfs.ext4 -L music /dev/sdb
+sudo mkdir -p /srv/music
+echo 'LABEL=music /srv/music ext4 defaults 0 2' | sudo tee -a /etc/fstab
+sudo systemctl daemon-reload && sudo mount -a
+sudo chown $USER:$USER /srv/music
+df -h /srv/music  #this should show 150GB
+```
 
 #### Navidrome Setup
 Using Podman Quadlet to ensure systemd restarts this service:
-`mkdir -p ~/navidrome/data ~/.config/containers/systemd`
-`vi ~/.config/containers/systemd/navidrome.container`
+```
+mkdir -p ~/navidrome/data ~/.config/containers/systemd
+vi ~/.config/containers/systemd/navidrome.container
+```
 
 Add this to the navidrome.container file:
-` [Unit]`
-`Description=Navidrome music server`
+```
+[Unit]
+Description=Navidrome music server
 
-`[Container]`
-`Image=docker.io/deluan/navidrome:latest`
-`PublishPort=4533:4533`
-`Volume=/srv/music:/music:ro`
-`Volume=%h/navidrome/data:/data`
-`Environment=ND_SCANSCHEDULE=1h`
+[Container]
+Image=docker.io/deluan/navidrome:latest
+PublishPort=4533:4533
+Volume=/srv/music:/music:ro
+Volume=%h/navidrome/data:/data
+Environment=ND_SCANSCHEDULE=1h
 
-`[Service]`
-`Restart=always`
+[Service]
+Restart=always
 
-`[Install]`
-`WantedBy=default.target `
+[Install]
+WantedBy=default.target 
+```
 
 Then reload:
-`systemctl --user daemon-reload`
-`systemctl --user start navidrome`
-`loginctl enable-linger $USER`
-`systemctl --user status navidrome `
+```
+systemctl --user daemon-reload
+systemctl --user start navidrome
+loginctl enable-linger $USER
+systemctl --user status navidrome 
+```
 
 The response should confirm the service is running.
 
@@ -90,8 +102,10 @@ To access, in the browser navigate to the VM IP address at port 4533. The first 
 1. Install a subsonic-compatible app on your device.
 2. Install Tailscale on your device.
 3. On the music server (using ssh) container:
-`curl -fsSL https://tailscale.com/install.sh | sh`
-`sudo tailscale up`
-`tailscale ip -4 #to see the IP address assigned`
-`sudo tailscale serve --bg 4533 #to enable TLS`
+```
+curl -fsSL https://tailscale.com/install.sh | sh
+sudo tailscale up
+tailscale ip -4 #to see the IP address assigned
+sudo tailscale serve --bg 4533 #to enable TLS
+```
 4. Once you've accessed the Tailscale website with the same account, the device will be able to access the server's music files. Use the URL provided by Tailscale in the music app on your device to start streaming from your server.
